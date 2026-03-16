@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+*.log
+*.pid
+.DS_Store
+coverage/
+.vite/
+frontend/dist/
+frontend/node_modules/
+.openbfd/
+tmp/
+*.tgz
