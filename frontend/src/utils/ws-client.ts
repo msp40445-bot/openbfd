@@ -180,8 +180,32 @@ export class WsClient {
     });
   }
 
-  async chat(content: string): Promise<WsMessage> {
-    return this.request({ type: "chat", payload: { content } });
+  async chat(content: string, model?: string): Promise<WsMessage> {
+    return this.request({ type: "chat", payload: { content, model } });
+  }
+
+  async listModels(): Promise<WsMessage> {
+    return this.request({ type: "models.list" });
+  }
+
+  async modelsStatus(): Promise<WsMessage> {
+    return this.request({ type: "models.status" });
+  }
+
+  selectModel(model: string): void {
+    this.send({ type: "models.select", payload: { model } });
+  }
+
+  async securityAudit(): Promise<WsMessage> {
+    return this.request({ type: "security.audit" });
+  }
+
+  async systemOverview(): Promise<WsMessage> {
+    return this.request({ type: "system.overview" });
+  }
+
+  async listSessions(): Promise<WsMessage> {
+    return this.request({ type: "sessions.list" });
   }
 
   private scheduleReconnect(): void {

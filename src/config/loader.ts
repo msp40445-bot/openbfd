@@ -54,11 +54,12 @@ export function loadConfig(): OpenBFDConfig {
       maxBodySize: envInt("OPENBFD_MAX_BODY_SIZE", 10 * 1024 * 1024), // 10MB
     },
     model: {
-      provider: envStr("OPENBFD_MODEL_PROVIDER", "openai"),
-      model: envStr("OPENBFD_MODEL", "gpt-4o"),
+      provider: envStr("OPENBFD_MODEL_PROVIDER", "ollama"),
+      model: envStr("OPENBFD_MODEL", "llama3.2:1b"),
       apiKey: process.env["OPENAI_API_KEY"] ?? process.env["ANTHROPIC_API_KEY"],
       maxTokens: envInt("OPENBFD_MAX_TOKENS", 4096),
       temperature: envFloat("OPENBFD_TEMPERATURE", 0.7),
+      ollamaBaseUrl: envStr("OPENBFD_OLLAMA_URL", "http://127.0.0.1:11434"),
     },
     session: {
       maxSessions: envInt("OPENBFD_MAX_SESSIONS", 50),

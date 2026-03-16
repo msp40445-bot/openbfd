@@ -47,6 +47,8 @@ export interface ModelConfig {
   maxTokens: number;
   /** Temperature for generation */
   temperature: number;
+  /** Ollama base URL for local model inference */
+  ollamaBaseUrl: string;
 }
 
 export interface SessionConfig {
