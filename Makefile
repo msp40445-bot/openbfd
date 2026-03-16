@@ -8,9 +8,10 @@ help: ## Show this help message
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
-setup: ## Install all dependencies (backend + frontend)
+setup: ## Install all dependencies (backend + frontend) and build frontend
 	npm install
 	cd frontend && npm install
+	cd frontend && npm run build
 	@echo ""
 	@echo "Setup complete! Run 'make dev' to start developing."
 	@echo "Copy .env.example to .env to configure: cp .env.example .env"
