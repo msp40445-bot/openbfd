@@ -1,10 +1,19 @@
 # OpenBFD - Secure AI Assistant Gateway
 
-A clean, secure, isolated AI assistant gateway with a modern web frontend. Inspired by [OpenClaw](https://github.com/openclaw/openclaw) but built from scratch with security-first principles.
+[![CI](https://github.com/msp40445-bot/openbfd/actions/workflows/ci.yml/badge.svg)](https://github.com/msp40445-bot/openbfd/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-green.svg)](https://nodejs.org/)
+[![Docker](https://img.shields.io/badge/Docker-ready-blue.svg)](Dockerfile)
+
+A clean, secure, isolated AI assistant gateway with a modern web frontend. Built from scratch with security-first principles.
+
+> Everything runs locally. Zero data leaves your machine unless you explicitly connect an AI provider.
+
+---
 
 ## Features
 
-- **Secure by Default** - Binds to loopback (127.0.0.1) only. Auth required for non-local access.
+- **Secure by Default** - Binds to loopback (`127.0.0.1`) only. Auth required for non-local access.
 - **Fully Isolated** - Docker container runs as non-root, read-only filesystem, dropped capabilities.
 - **Modern Web UI** - Clean chat interface with dark/light themes, real-time WebSocket communication.
 - **Multi-Provider AI** - Works with OpenAI, Anthropic, and more. Bring your own API key.
@@ -12,47 +21,244 @@ A clean, secure, isolated AI assistant gateway with a modern web frontend. Inspi
 - **Rate Limiting** - Per-IP rate limiting with sliding window.
 - **Zero Data Leaks** - No telemetry, no external calls except to your configured AI provider.
 
-## Quick Start
+---
+
+## Quick Start (Local Development)
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) >= 22
+- [npm](https://www.npmjs.com/) (comes with Node.js)
+- [Docker](https://www.docker.com/) (optional, for containerized deployment)
+- [Make](https://www.gnu.org/software/make/) (optional, for convenience commands)
+
+### 1. Clone and Install
 
 ```bash
-# Install dependencies
-npm install
-cd frontend && npm install && cd ..
+git clone https://github.com/msp40445-bot/openbfd.git
+cd openbfd
 
-# Start development server
-npm run dev
-
-# Open http://127.0.0.1:18789 in your browser
+# Install all dependencies (backend + frontend)
+make setup
+# Or manually:
+# npm install
+# cd frontend && npm install && cd ..
 ```
 
-## Docker
+### 2. Configure Environment
 
 ```bash
-# Build and run
+# Create your local .env from the template
+make env
+# Or manually:
+# cp .env.example .env
+
+# Edit .env with your preferred editor
+# At minimum, set your AI provider API key:
+# OPENAI_API_KEY=sk-...
+# or
+# ANTHROPIC_API_KEY=sk-ant-...
+```
+
+> **Note:** The gateway works without an API key in **demo mode** - it echoes messages and responds to basic commands.
+
+### 3. Start Development
+
+```bash
+# Start the backend server (hot-reload with tsx watch)
+make dev
+
+# In a separate terminal, start the frontend dev server (Vite, hot-reload)
+make dev-frontend
+
+# Or start both at once:
+make dev-all
+```
+
+### 4. Open in Browser
+
+- **Backend (serves built frontend):** [http://127.0.0.1:18789](http://127.0.0.1:18789)
+- **Vite dev server (hot-reload):** [http://localhost:5173](http://localhost:5173)
+- **Health check:** [http://127.0.0.1:18789/healthz](http://127.0.0.1:18789/healthz)
+- **WebSocket:** `ws://127.0.0.1:18789/ws`
+
+---
+
+## Development Workflow
+
+### Available Make Commands
+
+```bash
+make help           # Show all available commands
+make setup          # Install all dependencies
+make dev            # Start backend dev server
+make dev-frontend   # Start frontend dev server (Vite)
+make dev-all        # Start both backend and frontend
+make build          # Build both backend and frontend for production
+make test           # Run test suite
+make lint           # Run linter (oxlint)
+make typecheck      # Run TypeScript type checker
+make check          # Run all checks (lint + typecheck + test)
+make clean          # Remove build artifacts
+make docker-build   # Build Docker image
+make docker-up      # Start with Docker Compose
+make docker-down    # Stop Docker Compose
+make docker-logs    # View Docker container logs
+make security-audit # Run built-in security audit
+make env            # Create .env from template
+```
+
+### npm Scripts
+
+```bash
+npm run dev             # Start backend with hot-reload
+npm run build           # Build backend (tsup)
+npm run start           # Start production server
+npm run lint            # Lint with oxlint
+npm run typecheck       # TypeScript type check
+npm run test            # Run tests with vitest
+npm run frontend:dev    # Start frontend dev server
+npm run frontend:build  # Build frontend
+npm run docker:build    # Build Docker image
+npm run docker:run      # Start Docker Compose
+npm run docker:stop     # Stop Docker Compose
+npm run security:audit  # Run security audit
+```
+
+---
+
+## Docker Deployment
+
+### Using Docker Compose (Recommended)
+
+```bash
+# Build and start
+make docker-up
+# or
 docker compose up -d
 
-# Or build manually
+# View logs
+make docker-logs
+# or
+docker compose logs -f
+
+# Stop
+make docker-down
+# or
+docker compose down
+```
+
+### Manual Docker Build
+
+```bash
 docker build -t openbfd:local .
 docker run -p 18789:18789 --read-only --cap-drop ALL openbfd:local
 ```
 
+### Docker Security Hardening
+
+The Docker setup includes production-grade security:
+
+| Feature | Setting |
+|---------|---------|
+| User | Non-root (`node`) |
+| Filesystem | Read-only root |
+| Capabilities | All dropped except `NET_BIND_SERVICE` |
+| Privileges | `no-new-privileges` |
+| Memory | Limited to 512MB |
+| Health check | Every 30s on `/healthz` |
+| Init system | `tini` via `--init` |
+| Temp filesystem | `noexec,nosuid` tmpfs at `/tmp` |
+
+---
+
 ## Configuration
 
-Copy `.env.example` to `.env` and configure:
+All configuration is via environment variables. Copy `.env.example` to `.env`:
 
 ```bash
 cp .env.example .env
-# Edit .env with your settings
 ```
 
-Key settings:
+### Gateway Settings
+
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `OPENBFD_BIND` | `127.0.0.1` | Network bind address |
+| `OPENBFD_BIND` | `127.0.0.1` | Network bind address (loopback = secure default) |
 | `OPENBFD_PORT` | `18789` | Gateway port |
-| `OPENBFD_AUTH_TOKEN` | (none) | Auth token for gateway access |
-| `OPENAI_API_KEY` | (none) | OpenAI API key for AI responses |
+| `OPENBFD_AUTH_TOKEN` | _(none)_ | Auth token for gateway access |
+| `OPENBFD_AUTH_PASSWORD` | _(none)_ | Auth password (alternative to token) |
+| `OPENBFD_MAX_CONNECTIONS` | `100` | Max concurrent WebSocket connections |
 | `OPENBFD_RATE_LIMIT` | `60` | Max requests per minute per IP |
+
+### AI Provider Settings
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OPENBFD_MODEL_PROVIDER` | `openai` | AI provider (`openai`, `anthropic`) |
+| `OPENBFD_MODEL` | `gpt-4o` | Model identifier |
+| `OPENAI_API_KEY` | _(none)_ | OpenAI API key |
+| `ANTHROPIC_API_KEY` | _(none)_ | Anthropic API key |
+| `OPENBFD_MAX_TOKENS` | `4096` | Max tokens per response |
+| `OPENBFD_TEMPERATURE` | `0.7` | Generation temperature |
+
+### Security Settings
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OPENBFD_CSP_ENABLED` | `true` | Content Security Policy headers |
+| `OPENBFD_CORS_ENABLED` | `true` | CORS with strict origin checking |
+| `OPENBFD_CORS_ORIGINS` | _(empty)_ | Allowed CORS origins (comma-separated) |
+| `OPENBFD_REQUEST_LOGGING` | `true` | Enable request logging |
+| `OPENBFD_ENFORCE_LOOPBACK` | `true` | Block non-loopback when bound to loopback |
+
+### Session Settings
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OPENBFD_MAX_SESSIONS` | `50` | Max active sessions |
+| `OPENBFD_SESSION_TIMEOUT_MS` | `1800000` | Session timeout (30 min) |
+| `OPENBFD_SESSION_PERSIST` | `false` | Persist sessions to disk |
+| `OPENBFD_SESSION_DIR` | `.openbfd/sessions` | Session storage directory |
+
+---
+
+## CI/CD
+
+This project uses **GitHub Actions** for continuous integration. Every push and pull request triggers:
+
+| Job | Description |
+|-----|-------------|
+| **Lint** | Code linting with [oxlint](https://oxc-project.github.io/docs/guide/usage/linter.html) |
+| **Type Check** | TypeScript strict type checking |
+| **Test** | Unit tests with [Vitest](https://vitest.dev/) |
+| **Build Backend** | Backend compilation with [tsup](https://tsup.egoist.dev/) |
+| **Build Frontend** | Frontend build with [Vite](https://vitejs.dev/) |
+| **Docker Build** | Full Docker image build verification |
+| **Security Audit** | npm dependency audit |
+
+### Running CI Locally
+
+You can run the same checks locally before pushing:
+
+```bash
+# Run all checks at once
+make check
+
+# Or individually:
+make lint           # Linting
+make typecheck      # Type checking
+make test           # Tests
+make build          # Build backend + frontend
+make docker-build   # Docker build
+make security-audit # Security audit
+```
+
+### CI Badge
+
+The CI status badge at the top of this README shows the current build status. Click it to view the full workflow run details.
+
+---
 
 ## Architecture
 
@@ -84,65 +290,123 @@ Browser (Frontend UI)
 +---------------------------+
 ```
 
-## Security
+### Tech Stack
 
-### Docker Hardening
-- Runs as non-root user (`node`)
-- Read-only root filesystem
-- All capabilities dropped except `NET_BIND_SERVICE`
-- `no-new-privileges` security option
-- Memory limits (512MB)
-- Health checks enabled
+| Component | Technology |
+|-----------|-----------|
+| **Backend** | Node.js 22, TypeScript, WebSocket (`ws`) |
+| **Frontend** | [Lit](https://lit.dev/) web components, Vite |
+| **Bundler** | [tsup](https://tsup.egoist.dev/) (backend), [Vite](https://vitejs.dev/) (frontend) |
+| **Linter** | [oxlint](https://oxc-project.github.io/) |
+| **Testing** | [Vitest](https://vitest.dev/) |
+| **Container** | Docker multi-stage build |
+| **CI/CD** | GitHub Actions |
+
+---
+
+## Security
 
 ### Network Security
 - Loopback-only binding by default
 - Timing-safe authentication comparison
-- Per-IP rate limiting
+- Per-IP rate limiting with sliding window
 - Content Security Policy headers
-- X-Frame-Options: DENY
-- X-Content-Type-Options: nosniff
+- `X-Frame-Options: DENY`
+- `X-Content-Type-Options: nosniff`
 - Directory traversal prevention
 
-### Startup Audit
+### Startup Security Audit
 The gateway runs a security audit on every startup checking for:
 - Non-loopback binding without authentication
 - Weak or default auth tokens
 - Disabled security headers
 - Overly permissive CORS
 - Insecure session storage
+- Missing API keys (informational)
+
+Run the audit manually:
+```bash
+make security-audit
+```
+
+---
 
 ## Project Structure
 
 ```
 openbfd/
-  src/                    # Backend gateway source
-    index.ts              # Entry point, HTTP server, static file serving
+  .github/
+    workflows/
+      ci.yml                # GitHub Actions CI pipeline
+  src/                      # Backend gateway source
+    index.ts                # Entry point, HTTP server, static file serving
     gateway/
-      server.ts           # WebSocket gateway, auth, sessions, chat
+      server.ts             # WebSocket gateway, auth, sessions, chat
     config/
-      loader.ts           # Configuration loader (env vars)
+      loader.ts             # Configuration loader (env vars)
     security/
-      audit.ts            # Startup security audit
-      rate-limiter.ts     # Per-IP sliding window rate limiter
-      sanitize.ts         # Input sanitization utilities
+      audit.ts              # Startup security audit
+      rate-limiter.ts       # Per-IP sliding window rate limiter
+      sanitize.ts           # Input sanitization utilities
     types/
-      config.ts           # TypeScript type definitions
+      config.ts             # TypeScript type definitions
     utils/
-      logger.ts           # Structured logging
-  frontend/               # Web UI source
+      logger.ts             # Structured logging (JSON in prod, readable in dev)
+  frontend/                 # Web UI source
+    index.html              # HTML entry point
+    vite.config.ts          # Vite configuration with proxy
     src/
-      main.ts             # Frontend entry point
+      main.ts               # Frontend entry point
       components/
-        app-shell.ts      # Main app component (chat, status, settings)
+        app-shell.ts        # Main app component (chat, status, settings)
       utils/
-        ws-client.ts      # WebSocket client with reconnection
+        ws-client.ts        # WebSocket client with auto-reconnection
       styles/
-        global.css        # Design system and global styles
-  Dockerfile              # Multi-stage production build
-  docker-compose.yml      # Docker Compose with security hardening
-  .env.example            # Configuration template
+        global.css          # Design system (dark/light themes)
+  Dockerfile                # Multi-stage production build
+  docker-compose.yml        # Docker Compose with security hardening
+  Makefile                  # Developer convenience commands
+  .env.example              # Configuration template
+  tsconfig.json             # Backend TypeScript configuration
 ```
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+**Port already in use:**
+```bash
+# Check what's using port 18789
+lsof -i :18789
+# Kill the process or change OPENBFD_PORT in .env
+```
+
+**Frontend not loading:**
+- Make sure you've built the frontend: `make build-frontend`
+- Or use the Vite dev server: `make dev-frontend`
+
+**WebSocket connection failed:**
+- Ensure the backend is running: `make dev`
+- Check the bind address matches your browser URL
+- If using Vite dev server, the proxy handles WebSocket routing automatically
+
+**Docker build fails:**
+- Ensure Docker is installed and running
+- Check you have enough disk space
+- Try `docker system prune` to clean up old images
+
+**No AI responses (demo mode):**
+- Set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in your `.env` file
+- The gateway works without a key but only echoes messages
+
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
 
 ## License
 
-MIT
+[MIT](LICENSE)

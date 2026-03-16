@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFileSync, existsSync } from "node:fs";
+import { config as loadEnv } from "dotenv";
 import { GatewayServer } from "./gateway/server.js";
 import { loadConfig } from "./config/loader.js";
 import { runSecurityAudit } from "./security/audit.js";
@@ -18,6 +19,9 @@ import { logger } from "./utils/logger.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 async function main() {
+  // Load .env file before reading configuration
+  loadEnv();
+
   logger.info("OpenBFD Gateway starting...");
 
   // Load configuration
