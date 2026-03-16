@@ -32,55 +32,85 @@ A clean, secure, isolated AI assistant gateway with a modern web frontend. Built
 - [Docker](https://www.docker.com/) (optional, for containerized deployment)
 - [Make](https://www.gnu.org/software/make/) (optional, for convenience commands)
 
-### 1. Clone and Install
+### Copy-Paste Quick Start
+
+Run these commands one at a time:
 
 ```bash
 git clone https://github.com/msp40445-bot/openbfd.git
 cd openbfd
-
-# Install all dependencies (backend + frontend)
 make setup
-# Or manually:
-# npm install
-# cd frontend && npm install && cd ..
-```
-
-### 2. Configure Environment
-
-```bash
-# Create your local .env from the template
 make env
-# Or manually:
-# cp .env.example .env
-
-# Edit .env with your preferred editor
-# At minimum, set your AI provider API key:
-# OPENAI_API_KEY=sk-...
-# or
-# ANTHROPIC_API_KEY=sk-ant-...
+make dev
 ```
 
-> **Note:** The gateway works without an API key in **demo mode** - it echoes messages and responds to basic commands.
+Then open [http://127.0.0.1:18789](http://127.0.0.1:18789) in your browser.
 
-### 3. Start Development
+> **No `make`?** Use npm directly:
+> ```bash
+> npm install && cd frontend && npm install && cd ..
+> cp .env.example .env
+> npm run dev
+> ```
+
+### Step-by-Step Details
+
+**1. Clone and install dependencies:**
 
 ```bash
-# Start the backend server (hot-reload with tsx watch)
+git clone https://github.com/msp40445-bot/openbfd.git
+cd openbfd
+make setup
+```
+
+This installs both backend and frontend dependencies.
+
+**2. Create your environment config:**
+
+```bash
+make env
+```
+
+This copies `.env.example` to `.env`. Optionally edit `.env` to add your AI provider API key:
+
+```
+OPENAI_API_KEY=sk-...
+```
+
+or
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+> **Note:** The gateway works without an API key in **demo mode** — it echoes messages and responds to basic commands.
+
+**3. Start the development server:**
+
+```bash
 make dev
+```
 
-# In a separate terminal, start the frontend dev server (Vite, hot-reload)
+This starts the backend with hot-reload. To also run the frontend dev server (Vite with HMR), open a second terminal:
+
+```bash
 make dev-frontend
+```
 
-# Or start both at once:
+Or start both at once:
+
+```bash
 make dev-all
 ```
 
-### 4. Open in Browser
+**4. Open in your browser:**
 
-- **Backend (serves built frontend):** [http://127.0.0.1:18789](http://127.0.0.1:18789)
-- **Vite dev server (hot-reload):** [http://localhost:5173](http://localhost:5173)
-- **Health check:** [http://127.0.0.1:18789/healthz](http://127.0.0.1:18789/healthz)
-- **WebSocket:** `ws://127.0.0.1:18789/ws`
+| URL | Description |
+|-----|-------------|
+| [http://127.0.0.1:18789](http://127.0.0.1:18789) | Backend (serves built frontend) |
+| [http://localhost:5173](http://localhost:5173) | Vite dev server (hot-reload) |
+| [http://127.0.0.1:18789/healthz](http://127.0.0.1:18789/healthz) | Health check endpoint |
+| `ws://127.0.0.1:18789/ws` | WebSocket endpoint |
 
 ---
 
@@ -129,23 +159,31 @@ npm run security:audit  # Run security audit
 
 ## Docker Deployment
 
+> **Requires Docker Desktop to be installed and running.** On macOS, open Docker Desktop before running these commands.
+> If you see `docker.sock: connect: no such file or directory`, it means Docker Desktop is not running — open it from your Applications folder first.
+
 ### Using Docker Compose (Recommended)
 
 ```bash
-# Build and start
 make docker-up
-# or
+```
+
+Or without Make:
+
+```bash
 docker compose up -d
+```
 
-# View logs
+View logs:
+
+```bash
 make docker-logs
-# or
-docker compose logs -f
+```
 
-# Stop
+Stop:
+
+```bash
 make docker-down
-# or
-docker compose down
 ```
 
 ### Manual Docker Build
@@ -376,12 +414,15 @@ openbfd/
 
 ### Common Issues
 
+**Docker: `docker.sock: connect: no such file or directory`:**
+- Docker Desktop is not running. Open Docker Desktop from your Applications folder (macOS) or start the Docker service (Linux: `sudo systemctl start docker`)
+- Docker is **optional** — you can run OpenBFD without it using `make dev`
+
 **Port already in use:**
 ```bash
-# Check what's using port 18789
 lsof -i :18789
-# Kill the process or change OPENBFD_PORT in .env
 ```
+Kill the process using that port, or change `OPENBFD_PORT` in your `.env` file.
 
 **Frontend not loading:**
 - Make sure you've built the frontend: `make build-frontend`
